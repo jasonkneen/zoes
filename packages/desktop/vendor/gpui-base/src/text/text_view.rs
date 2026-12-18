@@ -2263,8 +2263,11 @@ mod tests {
         assert_eq!(drag(start_of(cell_a), end_of(cell_a)), expected);
 
         // Into a later row: every cell between, in reading order.
+        let across = drag(start_of(cell_a), end_of(cell_d));
+        let order = ["Cell A", "Cell B", "Cell C", "Cell D"].map(|text| across.1.find(text));
+        assert!(order.is_sorted() && order[0].is_some(), "{across:?}");
         assert_selects(
-            drag(start_of(cell_a), end_of(cell_d)),
+            across,
             &["Cell A", "Cell B", "Cell C", "Cell D"],
             &["Header", "Intro"],
         );
@@ -2542,6 +2545,7 @@ mod tests {
         for text in ["Cell A", "Cell B", "Middle paragraph", "Last paragraph"] {
             assert!(selected.contains(text), "{text} not in {selected:?}");
         }
+        assert!(!selected.contains("Header"), "{selected:?}");
     }
 
     #[gpui::test]
