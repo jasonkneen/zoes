@@ -202,7 +202,21 @@ describe("relay", () => {
 		for (let i = 0; i < 10; i++) expect((await h.send(reg, body)).status).toBe(200);
 		const refusal = await h.send(reg, body);
 		expect(refusal.status).toBe(429);
-		h.now = Date.parse((refusal.body as { resetsAt: string }).resetsAt);
+		h.now = Date.parse(String(refusal.body.resetsAt));
+		expect((await h.send(reg, body)).status).toBe(200);
+	});
+
+	it("a refused start does not delay a refill on an exact second", async () => {
+		const h = await harness();
+		const reg = await h.register(token, "start", "production");
+		const body = sendBody(reg, 10, '{"aps":{"event":"start","alert":{"title":"a","body":"b"},"content-state":{}}}');
+		for (let i = 0; i < Rates.start.burst; i++) expect((await h.send(reg, body)).status).toBe(200);
+		const refill = h.now + 300_000;
+		h.now += 23;
+		const refusal = await h.send(reg, body);
+		expect(refusal.status).toBe(429);
+		expect(Date.parse(String(refusal.body.resetsAt))).toBe(refill);
+		h.now = refill;
 		expect((await h.send(reg, body)).status).toBe(200);
 	});
 
